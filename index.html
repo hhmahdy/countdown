@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<title>Countdown to New Year</title>
+<meta name="description" content="Live countdown to the New Year — days, hours, minutes, seconds.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="⏳ Countdown to the New Year">
+<meta property="og:description" content="Days · Hours · Minutes · Seconds — live countdown.">
+<!-- For a nice WhatsApp preview, host a 1200x630 image and uncomment:
+<meta property="og:image" content="https://YOUR-SITE/preview.png"> -->
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;display:grid;place-items:center;padding:24px;overflow:hidden;
+    background:
+      radial-gradient(1200px 600px at 15% 0%, #1e2a78 0%, transparent 55%),
+      radial-gradient(900px 500px at 85% 100%, #7b1fa2 0%, transparent 55%),
+      #05060f;
+    color:#fff;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{position:relative;z-index:2;width:100%;max-width:900px;text-align:center}
+  .kicker{
+    margin:0 0 10px;font-size:clamp(11px,2.6vw,13px);letter-spacing:.38em;
+    text-transform:uppercase;color:#8ea0ff
+  }
+  h1{margin:0 0 26px;font-size:clamp(22px,5.6vw,40px);font-weight:800;letter-spacing:-.02em}
+  h1 span{
+    background:linear-gradient(90deg,#7cd4ff,#a78bfa,#f472b6);
+    -webkit-background-clip:text;background-clip:text;color:transparent
+  }
+  .grid{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:clamp(8px,2vw,18px);transition:opacity .6s
+  }
+  .card{
+    padding:clamp(10px,2.4vw,22px) 6px;border-radius:18px;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .num{
+    font-size:clamp(30px,10vw,64px);font-weight:800;line-height:1;
+    font-variant-numeric:tabular-nums;letter-spacing:-.03em;
+    background:linear-gradient(180deg,#fff,#b9c4ff);
+    -webkit-background-clip:text;background-clip:text;color:transparent
+  }
+  .lbl{
+    margin-top:8px;font-size:clamp(9px,2.2vw,12px);letter-spacing:.18em;
+    text-transform:uppercase;color:#9aa7d0
+  }
+  .share{
+    margin-top:30px;padding:13px 26px;border:0;border-radius:999px;cursor:pointer;
+    font:inherit;font-weight:700;font-size:15px;color:#04120a;
+    background:linear-gradient(135deg,#25d366,#7cf7a4);
+    box-shadow:0 10px 26px rgba(37,211,102,.35);
+    transition:transform .15s
+  }
+  .share:active{transform:scale(.96)}
+  #fx{position:fixed;inset:0;z-index:20;pointer-events:none}
+  #party{
+    position:fixed;inset:0;z-index:10;display:none;place-items:center;text-align:center;
+    padding:24px;background:rgba(5,6,15,.88);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)
+  }
+  #party.on{display:grid}
+  .boom{font-size:clamp(48px,14vw,90px);animation:pop 1.2s ease-in-out infinite alternate}
+  @keyframes pop{from{transform:scale(.9) rotate(-6deg)}to{transform:scale(1.1) rotate(6deg)}}
+  #party h2{
+    margin:12px 0 6px;font-size:clamp(26px,8vw,54px);
+    background:linear-gradient(90deg,#7cd4ff,#a78bfa,#f472b6);
+    -webkit-background-clip:text;background-clip:text;color:transparent
+  }
+  #party p{margin:0;color:#9aa7d0;letter-spacing:.2em;text-transform:uppercase;font-size:13px}
+</style>
+</head>
+<body>
+
+<canvas id="fx"></canvas>
+
+<main class="wrap">
+  <p class="kicker">Countdown</p>
+  <h1>New Year <span id="year">—</span></h1>
+
+  <div class="grid" id="grid">
+    <div class="card"><div class="num" id="d">0</div><div class="lbl">Days</div></div>
+    <div class="card"><div class="num" id="h">00</div><div class="lbl">Hours</div></div>
+    <div class="card"><div class="num" id="m">00</div><div class="lbl">Minutes</div></div>
+    <div class="card"><div class="num" id="s">00</div><div class="lbl">Seconds</div></div>
+  </div>
+
+  <button class="share" id="share">Share on WhatsApp</button>
+</main>
+
+<div id="party">
+  <div>
+    <div class="boom">🎉</div>
+    <h2>HAPPY NEW YEAR!</h2>
+    <p id="partyYear"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var YEAR   = new Date().getFullYear() + 1;
+  var TARGET = new Date(YEAR, 0, 1, 0, 0, 0, 0).getTime(); // Jan 1, local time
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+
+  $('year').textContent = YEAR;
+
+  var done = false;
+  function render() {
+    var diff = Math.max(0, TARGET - Date.now());
+    var t = Math.floor(diff / 1000);
+    $('d').textContent = Math.floor(t / 86400);
+    $('h').textContent = pad(Math.floor((t % 86400) / 3600));
+    $('m').textContent = pad(Math.floor((t % 3600) / 60));
+    $('s').textContent = pad(t % 60);
+    if (diff === 0 && !done) { done = true; celebrate(); }
+  }
+  render();
+  setInterval(render, 250);
+
+  $('share').addEventListener('click', function () {
+    var text = '⏳ Countdown to New Year ' + YEAR + ' — ' + location.href;
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  });
+
+  /* ---------- confetti ---------- */
+  var cvs = $('fx'), ctx = cvs.getContext('2d'), parts = [];
+  function size() { cvs.width = innerWidth; cvs.height = innerHeight; }
+  size();
+  addEventListener('resize', size);
+
+  function celebrate() {
+    $('party').classList.add('on');
+    $('partyYear').textContent = 'Welcome to ' + YEAR;
+    $('grid').style.opacity = 0;
+    for (var i = 0; i < 180; i++) {
+      parts.push({
+        x: Math.random() * innerWidth,
+        y: -Math.random() * innerHeight * 1.2,
+        vx: (Math.random() - .5) * 2.2,
+        vy: 2 + Math.random() * 4.5,
+        w: 4 + Math.random() * 7,
+        h: 6 + Math.random() * 9,
+        a: Math.random() * Math.PI,
+        va: (Math.random() - .5) * .25,
+        c: 'hsl(' + (Math.random() * 360) + ',90%,62%)'
+      });
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.02; p.a += p.va;
+      if (p.y > innerHeight + 40) { p.y = -20; p.x = Math.random() * innerWidth; }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.a);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
